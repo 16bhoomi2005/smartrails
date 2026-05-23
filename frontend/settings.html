@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Rails — Settings</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  
+  <script src="js/auth.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; background: #0f1117; color: #e8eaf0; overflow-x: hidden; }
+
+    /* Layout */
+    .app-container { display: flex; min-height: 100vh; }
+    
+    /* Sidebar */
+    .sidebar { width: 260px; background: #161b27; border-right: 1px solid #1e2538; display: flex; flex-direction: column; }
+    .brand { padding: 24px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; border-bottom: 1px solid #1e2538; }
+    .brand i { color: #7c8cf8; font-size: 28px; }
+    .nav-links { flex: 1; padding: 24px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #9ca3af; text-decoration: none; border-radius: 8px; transition: 0.2s; font-weight: 500; font-size: 14px; }
+    .nav-item:hover { background: #1e2538; color: #e8eaf0; }
+    .nav-item.active { background: #1e2d4d; color: #7c8cf8; }
+    
+    /* Main Content */
+    .main-content { flex: 1; padding: 32px 40px; overflow-y: auto; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+    .header h1 { font-size: 28px; margin-bottom: 8px; }
+    .header p { color: #9ca3af; font-size: 14px; }
+
+    /* Tabs Component */
+    .tabs-nav { display: flex; border-bottom: 1px solid #1e2538; margin-bottom: 24px; gap: 24px; }
+    .tab-btn { background: none; border: none; padding: 12px 4px; color: #9ca3af; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; border-bottom: 2px solid transparent; }
+    .tab-btn:hover { color: #e8eaf0; }
+    .tab-btn.active { color: #7c8cf8; border-bottom-color: #7c8cf8; }
+    
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+    /* Form & UI Styling */
+    .card { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 12px; color: #9ca3af; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-control { width: 100%; max-width: 480px; background: #0f1117; border: 1px solid #1e2538; border-radius: 8px; padding: 12px 16px; color: #e8eaf0; font-size: 14px; outline: none; transition: 0.2s; }
+    .form-control:focus { border-color: #7c8cf8; }
+    
+    .btn-primary { background: #5b7fff; border: none; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; font-size: 14px; }
+    .btn-primary:hover { background: #4768e6; }
+
+    /* Lists/Tables */
+    .settings-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .settings-table th { text-align: left; padding: 12px; color: #6b7280; font-size: 12px; font-weight: 600; border-bottom: 1px solid #1e2538; text-transform: uppercase; }
+    .settings-table td { padding: 16px 12px; border-bottom: 1px solid #1e2538; font-size: 14px; }
+    .settings-table tr:last-child td { border-bottom: none; }
+    
+    .select-role { background: #0f1117; border: 1px solid #1e2538; color: #e8eaf0; padding: 6px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+    .btn-status { border: 1px solid transparent; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-status.deactivate { background: rgba(239, 68, 68, 0.1); color: #ef4444; border-color: rgba(239, 68, 68, 0.2); }
+    .btn-status.deactivate:hover { background: #ef4444; color: #fff; }
+    .btn-status.activate { background: rgba(16, 185, 129, 0.1); color: #10b981; border-color: rgba(16, 185, 129, 0.2); }
+    .btn-status.activate:hover { background: #10b981; color: #fff; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 100; }
+    .modal-overlay.visible { display: flex; animation: fadeIn 0.2s ease; }
+    .modal { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 32px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .modal-icon { font-size: 40px; color: #10b981; margin-bottom: 16px; }
+    .modal h3 { font-size: 18px; margin-bottom: 8px; }
+    .modal p { font-size: 13px; color: #6b7280; margin-bottom: 20px; line-height: 1.5; }
+    .temp-pass { background: #0d1117; border: 1px solid #2d3a5e; border-radius: 10px; padding: 14px; font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #a5b4fc; margin-bottom: 20px; font-family: monospace; }
+    .modal-close { background: #5b7fff; border: none; border-radius: 8px; padding: 10px 24px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand"><i class="ti ti-train"></i> Smart Rails</div>
+    <nav class="nav-links">
+      <a href="dashboard.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+      <a href="analytics.html" class="nav-item"><i class="ti ti-chart-bar"></i> Analytics</a>
+      <a href="settings.html" class="nav-item active"><i class="ti ti-settings"></i> Settings</a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <div class="header">
+      <div>
+        <h1>Control Panel & Settings</h1>
+        <p>Manage railway staff roles, approve requests, add infrastructure, and configure warning thresholds.</p>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" data-tab="users">Staff Management</button>
+      <button class="tab-btn" data-tab="requests">Access Requests</button>
+      <button class="tab-btn" data-tab="infra">Stations & Platforms</button>
+      <button class="tab-btn" data-tab="config">Global Config</button>
+    </div>
+
+    <!-- Tab Content: Users -->
+    <div class="tab-content active" id="tab-users">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-users"></i> Staff List</div>
+        <table class="settings-table">
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Station</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody">
+            <tr><td colspan="5" style="text-align:center; color:#6b7280;">Loading staff directory...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab Content: Access Requests -->
+    <div class="tab-content" id="tab-requests">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-user-plus"></i> Pending Staff Registrations</div>
+        <table class="settings-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role Requested</th>
+              <th>Station</th>
+              <th>Reason</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="requestsTableBody">
+            <tr><td colspan="6" style="text-align:center; color:#6b7280;">Loading pending requests...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab Content: Infrastructure (Stations & Platforms) -->
+    <div class="tab-content" id="tab-infra">
+      <!-- Add Station -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-building-fortress"></i> Create Zonal Station</div>
+        <form id="stationForm">
+          <div class="form-group">
+            <label for="stationName">Station Name</label>
+            <input type="text" id="stationName" class="form-control" placeholder="e.g., Thane Junction" required>
+          </div>
+          <div class="form-group">
+            <label for="stationCode">Station Code</label>
+            <input type="text" id="stationCode" class="form-control" placeholder="e.g., TNA" required>
+          </div>
+          <button type="submit" class="btn-primary"><i class="ti ti-plus"></i> Add Station</button>
+        </form>
+      </div>
+
+      <!-- Add Platform -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-train"></i> Add Platform to Station</div>
+        <form id="platformForm">
+          <div class="form-group">
+            <label for="platformStationSelect">Select Station</label>
+            <select id="platformStationSelect" class="form-control" required style="background:#0f1117;">
+              <!-- Loaded dynamically -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="platformNumber">Platform Number</label>
+            <input type="number" id="platformNumber" class="form-control" placeholder="e.g., 5" required>
+          </div>
+          <div class="form-group">
+            <label for="platformCapacity">Max Passenger Capacity</label>
+            <input type="number" id="platformCapacity" class="form-control" placeholder="e.g., 500" required>
+          </div>
+          <button type="submit" class="btn-primary"><i class="ti ti-plus"></i> Add Platform</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tab Content: Global Config -->
+    <div class="tab-content" id="tab-config">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-adjustments"></i> Platform Load Warnings</div>
+        <form id="configForm">
+          <div class="form-group">
+            <label>Moderate Crowd Threshold (%)</label>
+            <input type="number" id="warningThreshold" class="form-control" value="50" required>
+          </div>
+          <div class="form-group">
+            <label>Critical Crowd Threshold (%)</label>
+            <input type="number" id="criticalThreshold" class="form-control" value="85" required>
+          </div>
+          <button type="submit" class="btn-primary"><i class="ti ti-device-floppy"></i> Save Config</button>
+        </form>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Approval Success Modal -->
+<div class="modal-overlay" id="approvalModalOverlay">
+  <div class="modal">
+    <div class="modal-icon"><i class="ti ti-circle-check-filled"></i></div>
+    <h3>Account Created & Approved!</h3>
+    <p>A verification email has been sent. Share this temporary password with <strong id="approvedEmail"></strong>:</p>
+    <div class="temp-pass" id="tempPassword"></div>
+    <button class="modal-close" id="modalClose">Done</button>
+  </div>
+</div>
+
+<script src="settings.js"></script>
+</body>
+</html>

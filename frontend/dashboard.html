@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Rails — Station Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  
+  <!-- Shared Auth Guard -->
+  <script src="js/auth.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; background: #0f1117; color: #e8eaf0; overflow-x: hidden; }
+
+    /* Layout */
+    .app-container { display: flex; min-height: 100vh; }
+    
+    /* Sidebar */
+    .sidebar { width: 260px; background: #161b27; border-right: 1px solid #1e2538; display: flex; flex-direction: column; }
+    .brand { padding: 24px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; border-bottom: 1px solid #1e2538; }
+    .brand i { color: #7c8cf8; font-size: 28px; }
+    .nav-links { flex: 1; padding: 24px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .nav-item { 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      padding: 12px 16px; 
+      color: #9ca3af; 
+      text-decoration: none; 
+      border-radius: 8px; 
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
+      font-weight: 500; 
+      font-size: 14px; 
+    }
+    .nav-item:hover { 
+      background: #1e2538; 
+      color: #e8eaf0; 
+      transform: translateX(4px);
+    }
+    .nav-item.active { background: #1e2d4d; color: #7c8cf8; }
+    .nav-item i { font-size: 20px; }
+    .user-profile { padding: 24px; border-top: 1px solid #1e2538; display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: #2d3a5e; display: flex; align-items: center; justify-content: center; font-weight: 600; color: #7c8cf8; }
+    .user-info { flex: 1; overflow: hidden; }
+    .user-name { font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+    .user-role { font-size: 12px; color: #6b7280; }
+    .logout-btn { background: none; border: none; color: #9ca3af; cursor: pointer; padding: 4px; transition: color 0.2s, transform 0.2s; }
+    .logout-btn:hover { color: #f87171; transform: scale(1.1); }
+
+    /* Main Content */
+    .main-content { 
+      flex: 1; 
+      padding: 32px 40px; 
+      overflow-y: auto; 
+      animation: viewFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes viewFadeIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+    .header h1 { font-size: 28px; margin-bottom: 8px; }
+    .header p { color: #9ca3af; font-size: 14px; }
+    .header-actions { display: flex; gap: 12px; }
+    .header-actions button {
+      transition: all 0.2s ease;
+    }
+    .header-actions button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    /* Top Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px; }
+    .stat-card { 
+      background: #161b27; 
+      border: 1px solid #1e2538; 
+      border-radius: 16px; 
+      padding: 24px; 
+      display: flex; 
+      align-items: center; 
+      gap: 20px; 
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 20px rgba(0,0,0,0.25);
+      border-color: #2d3a5e;
+    }
+    .stat-icon { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .stat-info h3 { font-size: 13px; color: #9ca3af; font-weight: 500; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-info .value { font-size: 28px; font-weight: 700; color: #e8eaf0; }
+
+    /* Main Dashboard Grid */
+    .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+    
+    /* Section Headers */
+    .section-header { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+    /* Platforms Grid */
+    .platforms-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .platform-card { 
+      background: #161b27; 
+      border: 1px solid #1e2538; 
+      border-radius: 12px; 
+      padding: 20px; 
+      position: relative; 
+      overflow: hidden; 
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .platform-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 28px rgba(0,0,0,0.3);
+      border-color: #2d3a5e;
+    }
+    .p-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .p-number { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .p-status { font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 600; letter-spacing: 0.5px; }
+    
+    .status-normal { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+    .status-moderate { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .status-critical { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); animation: pulseAlert 2s infinite; }
+
+    .p-count { font-size: 32px; font-weight: 700; margin-bottom: 4px; }
+    .p-capacity { font-size: 13px; color: #6b7280; }
+    
+    .progress-bg { height: 6px; background: #1e2538; border-radius: 3px; margin-top: 16px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    
+    .bg-normal { background: #10b981; }
+    .bg-moderate { background: #f59e0b; }
+    .bg-critical { background: #ef4444; }
+
+    /* Alerts Panel */
+    .alerts-panel { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; }
+    .alert-item { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid #1e2538; transition: all 0.3s ease; }
+    .alert-item:hover { transform: scale(1.02); }
+    .alert-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .alert-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .alert-content p { font-size: 13px; line-height: 1.5; margin-bottom: 4px; }
+    .alert-time { font-size: 11px; color: #6b7280; }
+
+    /* Chart Section */
+    .chart-section { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 24px; margin-top: 24px; }
+
+    @keyframes pulseAlert { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+
+    /* Shimmering Skeleton Loader */
+    .skeleton { 
+      background: linear-gradient(90deg, #1e2538 25%, #2a334d 50%, #1e2538 75%);
+      background-size: 200% 100%;
+      border-radius: 8px; 
+      animation: shimmer 1.6s infinite linear; 
+    }
+    @keyframes shimmer { 
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="ti ti-train"></i> Smart Rails
+    </div>
+    <nav class="nav-links">
+      <a href="dashboard.html" class="nav-item active"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+      <a href="#" class="nav-item"><i class="ti ti-map-2"></i> Station Map</a>
+      <a href="analytics.html" class="nav-item"><i class="ti ti-chart-bar"></i> Analytics</a>
+      <a href="settings.html" class="nav-item" id="settingsLink" style="display: none;"><i class="ti ti-settings"></i> Settings</a>
+    </nav>
+    <div class="user-profile">
+      <div class="avatar" id="navInitials">SR</div>
+      <div class="user-info">
+        <div class="user-name" id="navEmail">Loading...</div>
+        <div class="user-role" id="navRole">Role</div>
+      </div>
+      <button class="logout-btn" id="logoutBtn" title="Logout"><i class="ti ti-logout"></i></button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+    
+    <div class="header">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <h1 id="stationTitle">Loading Station...</h1>
+        <select id="stationSelect" style="background:#161b27; border:1px solid #1e2538; color:#e8eaf0; font-size:24px; font-weight:700; padding:4px 12px; border-radius:8px; display:none; outline:none; cursor:pointer;">
+          <!-- Loaded dynamically -->
+        </select>
+      </div>
+      <p style="color: #9ca3af; font-size:14px; margin-top:4px;">Live crowd density and operational metrics</p>
+      <div class="header-actions">
+        <button style="background: #1e2538; border: 1px solid #2d3a5e; color: #e8eaf0; padding: 10px 16px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <i class="ti ti-download"></i> Export Report
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(91, 127, 255, 0.1); color: #7c8cf8;"><i class="ti ti-users"></i></div>
+        <div class="stat-info">
+          <h3>Total Passengers</h3>
+          <div class="value" id="totalPassCount">...</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"><i class="ti ti-alert-triangle"></i></div>
+        <div class="stat-info">
+          <h3>Critical Platforms</h3>
+          <div class="value" id="criticalCount">...</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;"><i class="ti ti-scan"></i></div>
+        <div class="stat-info">
+          <h3>Scans / Minute</h3>
+          <div class="value">342</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="dashboard-grid">
+      
+      <!-- Platforms Section -->
+      <div>
+        <div class="section-header"><i class="ti ti-train"></i> Live Platforms</div>
+        <div class="platforms-grid" id="platformsContainer">
+          <!-- Skeletons while loading -->
+          <div class="platform-card"><div class="skeleton" style="height:24px;width:50%;margin-bottom:16px;"></div><div class="skeleton" style="height:36px;width:30%;"></div><div class="skeleton" style="height:6px;width:100%;margin-top:16px;"></div></div>
+          <div class="platform-card"><div class="skeleton" style="height:24px;width:50%;margin-bottom:16px;"></div><div class="skeleton" style="height:36px;width:30%;"></div><div class="skeleton" style="height:6px;width:100%;margin-top:16px;"></div></div>
+        </div>
+      </div>
+
+      <!-- Alerts Section -->
+      <div class="alerts-panel">
+        <div class="section-header"><i class="ti ti-bell-ringing"></i> Active Alerts</div>
+        <div id="alertsContainer">
+          <!-- Dynamic alerts go here -->
+          <div style="color: #6b7280; font-size: 13px; text-align: center; padding: 20px 0;">Loading alerts...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart Section -->
+    <div class="chart-section">
+      <div class="section-header"><i class="ti ti-chart-line"></i> Hourly Footfall Trends</div>
+      <div style="position: relative; height: 240px; width: 100%;">
+        <canvas id="footfallChart"></canvas>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

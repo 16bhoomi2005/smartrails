@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Rails — Admin Approval Panel</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  
+  <!-- Shared Auth Guard (Runs First) -->
+  <script src="../js/auth.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: #0f1117;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #e8eaf0;
+    }
+
+    /* ── TOP NAV ── */
+    .nav {
+      background: #161b27;
+      border-bottom: 1px solid #1e2538;
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #e8eaf0;
+    }
+    .nav-brand i {
+      font-size: 22px;
+      color: #7c8cf8;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-user {
+      font-size: 13px;
+      color: #6b7280;
+    }
+    .nav-user span {
+      color: #a5b4fc;
+      font-weight: 500;
+    }
+    .logout-btn {
+      background: none;
+      border: 1px solid #2d3a5e;
+      border-radius: 8px;
+      color: #9ca3af;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .logout-btn:hover {
+      border-color: #7c8cf8;
+      color: #e8eaf0;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .main { padding: 32px; max-width: 1000px; margin: 0 auto; }
+
+    .page-header {
+      margin-bottom: 28px;
+      animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #e8eaf0;
+    }
+    .page-header p {
+      font-size: 14px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+    }
+    .stat-chip {
+      background: #161b27;
+      border: 1px solid #1e2538;
+      border-radius: 10px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #9ca3af;
+    }
+    .stat-chip strong {
+      font-size: 18px;
+      font-weight: 700;
+      color: #e8eaf0;
+    }
+    .stat-chip i { color: #7c8cf8; font-size: 18px; }
+
+    /* ── REQUEST CARDS ── */
+    .cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+
+    .request-card {
+      background: #161b27;
+      border: 1px solid #1e2538;
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .request-card:hover {
+      border-color: #2d3a5e;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .request-card.removing {
+      opacity: 0;
+      transform: translateX(20px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .card-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #1e2d4d;
+      color: #7c8cf8;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-body { flex: 1; min-width: 0; }
+    .card-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e8eaf0;
+    }
+    .card-email {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .badge-role { background: #1e2d4d; color: #a5b4fc; }
+    .badge-station { background: #1a2a1a; color: #6ee7b7; }
+    .badge-date { background: #1e1e2a; color: #9ca3af; }
+
+    .card-reason {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 10px;
+      line-height: 1.5;
+      padding: 8px 12px;
+      background: #0d1117;
+      border-radius: 8px;
+      border-left: 3px solid #2d3a5e;
+    }
+    .card-reason strong { color: #9ca3af; display: block; margin-bottom: 2px; font-size: 11px; }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-approve, .btn-reject {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-approve {
+      background: #166534;
+      color: #6ee7b7;
+    }
+    .btn-approve:hover { background: #15803d; }
+    .btn-approve:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-reject {
+      background: #2d1a1a;
+      color: #f87171;
+    }
+    .btn-reject:hover { background: #7f1d1d; color: #fca5a5; }
+    .btn-reject:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── EMPTY & LOADING STATES ── */
+    .state-box {
+      text-align: center;
+      padding: 60px 20px;
+      color: #4b5563;
+    }
+    .state-box i { font-size: 48px; margin-bottom: 16px; display: block; }
+    .state-box p { font-size: 14px; margin-top: 8px; }
+
+    /* ── SKELETON LOADER ── */
+    .skeleton {
+      background: #161b27;
+      border: 1px solid #1e2538;
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      gap: 20px;
+      margin-bottom: 12px;
+    }
+    .sk-box {
+      background: linear-gradient(90deg, #1e2538 25%, #2d3a5e 50%, #1e2538 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 8px;
+    }
+    .sk-avatar { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; }
+    .sk-line { height: 12px; margin-bottom: 8px; }
+    .sk-body { flex: 1; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+      display: none;
+    }
+    .modal-overlay.visible { display: flex; animation: fadeIn 0.2s ease; }
+    .modal {
+      background: #161b27;
+      border: 1px solid #1e2538;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+    .modal-icon { font-size: 40px; color: #10b981; margin-bottom: 16px; }
+    .modal h3 { font-size: 18px; margin-bottom: 8px; }
+    .modal p { font-size: 13px; color: #6b7280; margin-bottom: 20px; line-height: 1.5; }
+    .temp-pass {
+      background: #0d1117;
+      border: 1px solid #2d3a5e;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #a5b4fc;
+      margin-bottom: 20px;
+      font-family: monospace;
+    }
+    .modal-close {
+      background: linear-gradient(135deg, #5b7fff 0%, #3d5ce5 100%);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 24px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .modal-close:hover { opacity: 0.85; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-brand">
+      <i class="ti ti-train"></i>
+      Smart Rails
+    </div>
+    <div class="nav-right">
+      <span class="nav-user">Signed in as <span id="navEmail">—</span></span>
+      <button class="logout-btn" id="logoutBtn">
+        <i class="ti ti-logout"></i> Logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="page-header">
+      <h1>Access Requests</h1>
+      <p>Review and action pending staff registration requests.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-chip">
+        <i class="ti ti-clock"></i>
+        <div><strong id="pendingCount">—</strong> Pending</div>
+      </div>
+    </div>
+
+    <!-- Cards -->
+    <div class="cards-list" id="cardsList">
+      <!-- Skeleton while loading -->
+      <div class="skeleton" id="skel1">
+        <div class="sk-box sk-avatar"></div>
+        <div class="sk-body">
+          <div class="sk-box sk-line" style="width:40%"></div>
+          <div class="sk-box sk-line" style="width:60%"></div>
+          <div class="sk-box sk-line" style="width:80%; margin-top:12px"></div>
+        </div>
+      </div>
+      <div class="skeleton" id="skel2">
+        <div class="sk-box sk-avatar"></div>
+        <div class="sk-body">
+          <div class="sk-box sk-line" style="width:35%"></div>
+          <div class="sk-box sk-line" style="width:55%"></div>
+          <div class="sk-box sk-line" style="width:70%; margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- APPROVAL MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-icon"><i class="ti ti-circle-check-filled"></i></div>
+      <h3>Account Created!</h3>
+      <p>Share this temporary password with <strong id="modalEmail"></strong>. They can change it after first login.</p>
+      <div class="temp-pass" id="modalTempPass"></div>
+      <button class="modal-close" id="modalClose">Done</button>
+    </div>
+  </div>
+
+  <script src="requests.js"></script>
+</body>
+</html>

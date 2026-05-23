@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Rails — Platform Details</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <!-- Chart.js & Socket.io -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  
+  <script src="js/auth.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; background: #0f1117; color: #e8eaf0; overflow-x: hidden; }
+
+    /* Layout */
+    .app-container { display: flex; min-height: 100vh; }
+       /* Sidebar */
+    .sidebar { width: 260px; background: #161b27; border-right: 1px solid #1e2538; display: flex; flex-direction: column; }
+    .brand { padding: 24px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; border-bottom: 1px solid #1e2538; }
+    .brand i { color: #7c8cf8; font-size: 28px; }
+    .nav-links { flex: 1; padding: 24px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .nav-item { 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      padding: 12px 16px; 
+      color: #9ca3af; 
+      text-decoration: none; 
+      border-radius: 8px; 
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
+      font-weight: 500; 
+      font-size: 14px; 
+    }
+    .nav-item:hover { 
+      background: #1e2538; 
+      color: #e8eaf0; 
+      transform: translateX(4px);
+    }
+    .nav-item.active { background: #1e2d4d; color: #7c8cf8; }
+    
+    /* Main Content */
+    .main-content { 
+      flex: 1; 
+      padding: 32px 40px; 
+      overflow-y: auto; 
+      animation: viewFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes viewFadeIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; }
+    .back-btn { 
+      background: #161b27; 
+      border: 1px solid #1e2538; 
+      color: #9ca3af; 
+      width: 40px; 
+      height: 40px; 
+      border-radius: 8px; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      cursor: pointer; 
+      text-decoration: none; 
+      transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1); 
+    }
+    .back-btn:hover { 
+      color: #e8eaf0; 
+      background: #1e2538; 
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .header h1 { font-size: 28px; }
+    .status-badge { font-size: 12px; padding: 6px 12px; border-radius: 20px; font-weight: 600; letter-spacing: 0.5px; }
+    
+    .status-normal { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+    .status-moderate { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .status-critical { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); animation: pulseAlert 2s infinite; }
+ 
+    /* Top Grid */
+    .top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+    .card { 
+      background: #161b27; 
+      border: 1px solid #1e2538; 
+      border-radius: 16px; 
+      padding: 32px; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      position: relative; 
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.25);
+      border-color: #2d3a5e;
+    }
+    
+    /* Live Counter */
+    .live-pulse { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #10b981; font-weight: 600; }
+    .pulse-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulseGreen 1.5s infinite; }
+    .counter-value { font-size: 72px; font-weight: 700; color: #e8eaf0; line-height: 1; margin: 16px 0 8px; transition: color 0.3s; }
+    .counter-value.update-anim { animation: flashText 0.5s; }
+    .counter-label { color: #9ca3af; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Radial Gauge */
+    .gauge-container { position: relative; width: 160px; height: 160px; }
+    .gauge-circle { transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .gauge-bg { fill: none; stroke: #1e2538; stroke-width: 12; }
+    .gauge-fill { fill: none; stroke: #7c8cf8; stroke-width: 12; stroke-linecap: round; stroke-dasharray: 440; stroke-dashoffset: 440; transition: stroke-dashoffset 1s ease-out, stroke 0.5s; }
+    .gauge-text { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .gauge-pct { font-size: 32px; font-weight: 700; }
+    .gauge-cap { font-size: 12px; color: #6b7280; }
+
+    /* Bottom Grid */
+    .bottom-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
+    
+    /* Coach Grid */
+    .coach-card { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+    .coach-grid-container { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; scrollbar-width: thin; }
+    .coach-box { 
+      flex: 0 0 auto; 
+      width: 64px; 
+      height: 80px; 
+      border: 1px solid #2d3a5e; 
+      border-radius: 8px; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      position: relative; 
+      background: #111622; 
+      overflow: hidden; 
+      transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .coach-box:hover {
+      transform: scale(1.08);
+      border-color: #7c8cf8;
+      box-shadow: 0 4px 12px rgba(124, 140, 248, 0.2);
+    }
+    .coach-id { font-size: 16px; font-weight: 700; color: #e8eaf0; z-index: 2; }
+    .coach-type { font-size: 10px; color: #9ca3af; z-index: 2; margin-top: 4px; text-transform: uppercase; }
+    .coach-fill { position: absolute; bottom: 0; left: 0; width: 100%; z-index: 1; transition: height 0.5s ease; opacity: 0.3; }
+    .coach-fill.low { background: #10b981; }
+    .coach-fill.med { background: #f59e0b; }
+    .coach-fill.high { background: #ef4444; }
+
+    /* Gates Table */
+    .gates-card { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 24px; }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .gates-table { width: 100%; border-collapse: collapse; }
+    .gates-table th { text-align: left; padding: 12px; color: #6b7280; font-size: 12px; font-weight: 500; border-bottom: 1px solid #1e2538; }
+    .gates-table td { padding: 16px 12px; border-bottom: 1px solid #1e2538; font-size: 14px; }
+    .gates-table tr:last-child td { border-bottom: none; }
+    .gate-open { color: #10b981; display: flex; align-items: center; gap: 6px; }
+    .gate-closed { color: #ef4444; display: flex; align-items: center; gap: 6px; }
+
+    /* Simulator Button */
+    .sim-btn { background: #1e2d4d; border: 1px solid #2d3a5e; color: #7c8cf8; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 16px; width: 100%; transition: 0.2s; }
+    .sim-btn:hover { background: #2d3a5e; color: #fff; }
+
+    @keyframes pulseAlert { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    @keyframes pulseGreen { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+    @keyframes flashText { 0% { color: #10b981; transform: scale(1.1); } 100% { color: #e8eaf0; transform: scale(1); } }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <aside class="sidebar">
+    <div class="brand"><i class="ti ti-train"></i> Smart Rails</div>
+    <nav class="nav-links">
+      <a href="dashboard.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+      <a href="analytics.html" class="nav-item"><i class="ti ti-chart-bar"></i> Analytics</a>
+      <a href="settings.html" class="nav-item" id="settingsLink" style="display: none;"><i class="ti ti-settings"></i> Settings</a>
+    </nav>
+    <script>
+      if (Auth.user.role === 'SUPER_ADMIN') {
+        document.getElementById('settingsLink').style.display = 'flex';
+      }
+    </script>
+  </aside>
+
+  <main class="main-content">
+    
+    <div class="header">
+      <a href="dashboard.html" class="back-btn"><i class="ti ti-arrow-left"></i></a>
+      <h1 id="pageTitle">Platform Details</h1>
+      <div id="statusBadge" class="status-badge status-normal">NORMAL</div>
+    </div>
+
+    <div class="top-grid">
+      <!-- Live Counter -->
+      <div class="card">
+        <div class="live-pulse"><div class="pulse-dot"></div> LIVE</div>
+        <div class="counter-value" id="liveCounter">...</div>
+        <div class="counter-label">Current Passengers</div>
+      </div>
+
+      <!-- Capacity Gauge -->
+      <div class="card">
+        <div class="gauge-container">
+          <svg width="160" height="160" class="gauge-circle">
+            <circle cx="80" cy="80" r="70" class="gauge-bg"></circle>
+            <circle cx="80" cy="80" r="70" class="gauge-fill" id="gaugeFill"></circle>
+          </svg>
+          <div class="gauge-text">
+            <div class="gauge-pct" id="gaugePct">0%</div>
+            <div class="gauge-cap" id="gaugeCap">/ 0 cap</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coach Grid Section -->
+    <div class="coach-card">
+      <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+        <i class="ti ti-train"></i> Train Coach Alignment & Density
+      </div>
+      <div style="font-size: 12px; color: #9ca3af; margin-bottom: 16px;">Live crowd distribution per expected coach stop.</div>
+      <div class="coach-grid-container" id="coachGrid">
+        <div style="color: #6b7280; font-size: 13px; text-align: center; width: 100%; padding: 20px 0;">Loading coaches...</div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <!-- Gates Table -->
+      <div class="gates-card">
+        <div class="card-title"><i class="ti ti-door-enter"></i> NFC Gate Status</div>
+        <table class="gates-table">
+          <thead>
+            <tr>
+              <th>Gate</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="gatesTableBody">
+            <tr><td colspan="3" style="text-align:center;">Loading...</td></tr>
+          </tbody>
+        </table>
+        
+        <button class="sim-btn" id="simulateBtn"><i class="ti ti-nfc"></i> Simulate Passenger Scan</button>
+
+        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #1e2538; width: 100%;">
+          <div style="font-size: 13px; font-weight: 600; color: #9ca3af; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+            <i class="ti ti-qrcode" style="color: #7c8cf8; font-size: 16px;"></i> Scan Passenger Ticket QR Code
+          </div>
+          <div style="font-size: 11px; color: #6b7280; margin-bottom: 12px;">Paste the ticket QR token, or open the camera scanner to scan the passenger's screen.</div>
+          
+          <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <input type="text" id="qrTokenInput" placeholder="Paste ticket QR token UUID..." style="flex: 1; background: #111622; border: 1px solid #2d3a5e; border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 13px; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#7c8cf8'" onblur="this.style.borderColor='#2d3a5e'">
+            <button class="sim-btn" id="validateQrBtn" style="margin-top: 0; width: auto; padding: 10px 16px; background: #7c8cf8; color: #0f1117; border: none; font-weight: 600;"><i class="ti ti-scan"></i> Verify</button>
+          </div>
+
+          <!-- Camera Scanner Action Buttons -->
+          <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button class="sim-btn" id="startCameraBtn" style="margin-top: 0; flex: 1; background: #1e2d4d; border: 1px solid #2d3a5e; color: #7c8cf8; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 6px;"><i class="ti ti-camera"></i> 📸 Open Camera Scanner</button>
+            <button class="sim-btn" id="stopCameraBtn" style="margin-top: 0; flex: 1; background: #3b1e2e; border: 1px solid #5e2d41; color: #f87171; padding: 10px 16px; display: none; align-items: center; justify-content: center; gap: 6px;"><i class="ti ti-camera-off"></i> 🛑 Stop Camera</button>
+          </div>
+
+          <div id="cameraScannerContainer" style="width: 100%; border: 1px dashed #2d3a5e; border-radius: 8px; background: #111622; padding: 12px; display: none; margin-bottom: 12px;">
+            <div id="reader" style="width: 100%; border-radius: 6px; overflow: hidden; background: #000;"></div>
+          </div>
+
+          <div id="scanResultMsg" style="font-size: 12px; margin-top: 8px; font-weight: 500; min-height: 18px;"></div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="gates-card">
+        <div class="card-title"><i class="ti ti-chart-area-line"></i> 4-Hour Scan Velocity</div>
+        <div style="height: 200px; position: relative;">
+          <canvas id="velocityChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script src="platform.js"></script>
+</body>
+</html>

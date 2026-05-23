@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Rails — Analytics</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <script src="js/auth.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; background: #0f1117; color: #e8eaf0; overflow-x: hidden; }
+
+    /* Layout */
+    .app-container { display: flex; min-height: 100vh; }
+    
+    /* Sidebar */
+    .sidebar { width: 260px; background: #161b27; border-right: 1px solid #1e2538; display: flex; flex-direction: column; }
+    .brand { padding: 24px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; border-bottom: 1px solid #1e2538; }
+    .brand i { color: #7c8cf8; font-size: 28px; }
+    .nav-links { flex: 1; padding: 24px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #9ca3af; text-decoration: none; border-radius: 8px; transition: 0.2s; font-weight: 500; font-size: 14px; }
+    .nav-item:hover { background: #1e2538; color: #e8eaf0; }
+    .nav-item.active { background: #1e2d4d; color: #7c8cf8; }
+    
+    /* Main Content */
+    .main-content { flex: 1; padding: 32px 40px; overflow-y: auto; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+    .header h1 { font-size: 28px; margin-bottom: 8px; }
+    .header p { color: #9ca3af; font-size: 14px; }
+    .header-actions { display: flex; gap: 12px; align-items: center; }
+
+    /* Inputs */
+    .date-picker { background: #161b27; border: 1px solid #1e2538; color: #e8eaf0; padding: 10px 14px; border-radius: 8px; font-size: 13px; outline: none; }
+    .btn-primary { background: #5b7fff; border: none; color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+    .btn-primary:hover { background: #4768e6; }
+
+    /* Dashboard Layout Grid */
+    .analytics-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px; }
+    
+    .card { background: #161b27; border: 1px solid #1e2538; border-radius: 16px; padding: 24px; }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+
+    /* Busiest Platforms List */
+    .platform-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #1e2538; }
+    .platform-row:last-child { border-bottom: none; }
+    .progress-bar-container { width: 120px; height: 6px; background: #1e2538; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+    .progress-bar-fill { height: 100%; border-radius: 3px; }
+
+    /* Heatmap Grid */
+    .heatmap-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
+    .heatmap-cell { height: 48px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #e8eaf0; transition: transform 0.2s; }
+    .heatmap-cell:hover { transform: scale(1.08); z-index: 10; cursor: default; }
+    .heatmap-header { font-size: 11px; color: #6b7280; text-align: center; padding-bottom: 8px; border-bottom: 1px solid #1e2538; }
+
+    .color-low { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .color-med { background: rgba(245, 158, 11, 0.25); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.5); }
+    .color-high { background: rgba(239, 68, 68, 0.35); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.6); }
+
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <aside class="sidebar">
+    <div class="brand"><i class="ti ti-train"></i> Smart Rails</div>
+    <nav class="nav-links">
+      <a href="dashboard.html" class="nav-item"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+      <a href="analytics.html" class="nav-item active"><i class="ti ti-chart-bar"></i> Analytics</a>
+      <a href="settings.html" class="nav-item" id="settingsLink" style="display: none;"><i class="ti ti-settings"></i> Settings</a>
+    </nav>
+    <script>
+      if (Auth.user.role === 'SUPER_ADMIN') {
+        document.getElementById('settingsLink').style.display = 'flex';
+      }
+    </script>
+  </aside>
+
+  <main class="main-content">
+    
+    <div class="header">
+      <div>
+        <h1>Historical Analytics</h1>
+        <p>Aggregate reports, load peaks, and comparison forecasts</p>
+      </div>
+      <div class="header-actions">
+        <input type="date" class="date-picker" value="2026-05-11">
+        <span style="color:#6b7280;">to</span>
+        <input type="date" class="date-picker" value="2026-05-18">
+        
+        <button class="btn-primary" id="exportBtn"><i class="ti ti-file-export"></i> Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="analytics-grid">
+      <!-- Hourly Scans Actual vs Forecast -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-chart-line"></i> Actual vs Forecast Load Comparison</div>
+        <div style="height: 280px; position: relative;">
+          <canvas id="forecastChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Busiest Platforms -->
+      <div class="card">
+        <div class="card-title"><i class="ti ti-flame"></i> Top 5 Busiest Platforms</div>
+        <div id="busiestContainer">
+          <div style="text-align:center; padding: 40px 0; color:#6b7280;">Loading platform metrics...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Heatmap & Stats Card -->
+    <div class="card" style="margin-bottom: 24px;">
+      <div class="card-title"><i class="ti ti-grid-dots"></i> Hourly Peak Heatmap (Density %)</div>
+      <div style="display: grid; grid-template-columns: 80px 1fr; gap: 16px; align-items: center;">
+        
+        <!-- Y-Axis labels (Days of week) -->
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color:#6b7280; font-weight: 600; text-align: right; padding-top: 36px;">
+          <div style="height: 48px; display:flex; align-items:center; justify-content:flex-end;">Mon</div>
+          <div style="height: 48px; display:flex; align-items:center; justify-content:flex-end;">Wed</div>
+          <div style="height: 48px; display:flex; align-items:center; justify-content:flex-end;">Fri</div>
+          <div style="height: 48px; display:flex; align-items:center; justify-content:flex-end;">Sun</div>
+        </div>
+        
+        <div>
+          <!-- X-Axis headers (Hours) -->
+          <div class="heatmap-grid" style="border-bottom: none; margin-bottom: 4px;">
+            <div class="heatmap-header">08:00</div>
+            <div class="heatmap-header">12:00</div>
+            <div class="heatmap-header">16:00</div>
+            <div class="heatmap-header">18:00</div>
+            <div class="heatmap-header">21:00</div>
+          </div>
+          
+          <!-- Heatmap Cells Grid -->
+          <div id="heatmapContainer">
+            <div style="text-align:center; padding: 40px 0; color:#6b7280;">Generating heatmap...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="analytics.js"></script>
+</body>
+</html>

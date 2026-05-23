@@ -1,0 +1,139 @@
+/* ============================================
+   RESET — remove browser default spacing
+   Every browser adds its own padding and margin.
+   This removes all of it so we start clean.
+============================================ */
+* {
+  box-sizing: border-box;  /* padding doesn't add to element width */
+  margin: 0;
+  padding: 0;
+}
+
+/* ============================================
+   BODY — the full page background
+============================================ */
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background-color: #0f1117;   /* very dark navy — the page background */
+  min-height: 100vh;           /* vh = viewport height. 100vh = full screen height */
+  display: flex;               /* flexbox — makes centering easy */
+  align-items: center;         /* centre children vertically */
+  justify-content: center;     /* centre children horizontally */
+}
+
+/* ============================================
+   THE CARD — the white box containing the form
+============================================ */
+.card {
+  background-color: #161b27;       /* dark card background */
+  border: 1px solid #1e2538;       /* subtle border */
+  border-radius: 14px;             /* rounded corners */
+  padding: 36px 32px;              /* space inside the card (top/bottom, left/right) */
+  width: 100%;                     /* take full width... */
+  max-width: 400px;                /* ...but never wider than 400px */
+}
+
+/* ============================================
+   BRAND SECTION — logo + title at the top
+============================================ */
+.brand {
+  text-align: center;
+  margin-bottom: 28px;    /* space below the brand section */
+}
+
+.brand-icon {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.brand-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #e8eaf0;          /* light text on dark background */
+}
+
+.brand-sub {
+  font-size: 13px;
+  color: #6b7280;          /* muted grey for subtitle */
+  margin-top: 4px;
+}
+
+/* ============================================
+   ERROR BOX — shown when login fails
+============================================ */
+.error-box {
+  background-color: #2d1a1a;   /* dark red tint */
+  border: 1px solid #7f1d1d;   /* red border */
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #f87171;              /* light red text */
+  margin-bottom: 16px;
+  display: none;               /* HIDDEN by default. JS will show it on error */
+}
+
+/* ============================================
+   FIELD — wrapper for each label + input pair
+============================================ */
+.field {
+  margin-bottom: 18px;    /* space between fields */
+}
+
+.field label {
+  display: block;          /* label takes full width, input goes below it */
+  font-size: 13px;
+  font-weight: 500;
+  color: #9ca3af;          /* muted label colour */
+  margin-bottom: 6px;      /* space between label and input */
+}
+
+.field input {
+  width: 100%;             /* input stretches to fill the field */
+  background-color: #0d1117;
+  border: 1px solid #2d3a5e;
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 14px;
+  color: #e8eaf0;          /* light text colour */
+  outline: none;           /* remove the browser's default blue focus ring */
+  font-family: inherit;    /* use the same font as the rest of the page */
+  transition: border-color 0.15s;   /* smooth colour change on focus */
+}
+
+/* When the user clicks into the input */
+.field input:focus {
+  border-color: #7c8cf8;   /* blue border on focus */
+}
+
+/* The greyed-out hint text */
+.field input::placeholder {
+  color: #374151;
+}
+
+/* ============================================
+   SUBMIT BUTTON
+============================================ */
+button[type="submit"] {
+  width: 100%;
+  background-color: #4f6ef7;    /* blue button */
+  border: none;                  /* remove default button border */
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;               /* show hand cursor on hover */
+  transition: background-color 0.15s;
+  font-family: inherit;
+}
+
+button[type="submit"]:hover {
+  background-color: #3d5ce5;    /* slightly darker on hover */
+}
+
+/* When JS sets disabled=true during the loading state */
+button[type="submit"]:disabled {
+  background-color: #1e2d4d;
+  color: #4b5563;
+  cursor: not-allowed;
+}
